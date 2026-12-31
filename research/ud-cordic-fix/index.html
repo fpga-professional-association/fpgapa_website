@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CORDIC resolution and accuracy &mdash; FPGA PA</title>
+  <meta name="description" content="A rebuild of arXiv 2612.45688: a 16-word table cuts the worst-case error of a direct-bit CORDIC rotator from 0.155 to 0.033 degrees in simulation, with area and speed on Agilex 3.">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:title" content="Resolution and accuracy in direct-bit CORDIC rotators">
+  <meta property="og:description" content="A rebuild of arXiv 2612.45688: a 16-word table cuts the worst-case error of a direct-bit CORDIC rotator from 0.155 to 0.033 degrees in simulation, with area and speed on Agilex 3.">
+  <meta property="og:type" content="article">
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-header__brand" href="/">FPGA PA</a>
+    <nav class="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about.html">About</a></li>
+        <li><a href="/resources.html">Resources</a></li>
+        <li><a href="/tools.html">Tools</a></li>
+        <li><a href="/research/" aria-current="page">Paper reviews</a></li>
+        <li><a href="/blog.html">Blog</a></li>
+        <li><a href="/contribute.html">Contribute</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="site-main">
+  <div class="container container--landing">
+    <article class="chapter">
+
+      <p class="chapter__tab">02</p>
+      <h1 class="chapter__title">Resolution and accuracy in direct-bit CORDIC rotators</h1>
+      <div class="chapter__open">
+        <section class="takeaways">
+          <h2>Key takeaways</h2>
+          <ul>
+            <li>The accuracy claim holds in a separate implementation. Worst-case error falls from 0.155 to 0.033 degrees. The paper reports 0.155 and 0.033.</li>
+            <li>Stated resolution can hide most of the error in this class of rotator. The uncorrected design states 0.028 degrees and misses it by a factor of 5.5.</li>
+            <li>On an Altera Agilex 3 the correction is cheap, at 9 adaptive logic modules (ALMs) or 1.3 percent. The paper&rsquo;s small area advantage over a conventional CORDIC does not carry over. The corrected rotator needs 77 percent more ALMs. Rewriting its stages, with identical outputs, cuts the gap to 6 percent.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Overview</h2>
+          <p>A rotator turns a two-dimensional vector by a given angle. Radios, radar and motor controllers do this constantly. The coordinate rotation digital computer (CORDIC) does it with shifts and additions, which suits a field-programmable gate array (FPGA) that has few multipliers to spare.</p>
+          <p>A conventional CORDIC tracks the angle still to be turned, so each stage corrects the one before. Newer designs read every direction straight from the bits of the angle and drop that tracking. They are shorter, but nothing corrects their small angle errors.</p>
+          <p>Mohd Tasleem Khan of Heriot-Watt University measured the consequence and proposed a small fix.<sup><a href="#n1">1</a></sup> This review rebuilds the fix and checks it.</p>
+          <p class="small">Verdict: <strong>Ported</strong>. The target device and tool differ from the paper&rsquo;s. Published 2026-12-31. Not peer reviewed. AI assisted in writing this review and its code.</p>
+        </section>
+      </div>
+
+      <section class="chapter__body">
+        <h2>Key developments</h2>
+        <h3>Where the error comes from</h3>
+        <p>The uniformly distributed (UD) CORDIC treats its stages as rotations by exactly 1/2, 1/4, 1/8 radian and so on.<sup><a href="#n2">2</a></sup> The real stages use small integer coefficients, such as 64 + j35, that miss those angles slightly. The second stage misses by 0.00129 radian, the most of any.</p>
+        <p>The directions are fixed before the first rotation, so for some angles every miss has the same sign and they add. The sum is 0.00215 radian, or 0.123 degrees. The final small rotation leaves up to 0.028 degrees more. That second number is the one usually quoted.</p>
+        <figure>
+          <p class="small"><strong>Figure 2.1</strong> The correction removes the angle-dependent error</p>
+          <svg viewBox="0 0 640 286" role="img" aria-labelledby="f1t f1d"><title id="f1t">Largest rotation error against angle</title><desc id="f1d">Two step lines over the angle left after the quadrant rotation, from -0.785 to 0.785 radians. The uncorrected rotator varies between 0.05 and 0.155 degrees. The corrected rotator stays between 0.028 and 0.033 degrees, close to the stated resolution of 0.028 degrees, drawn as a dashed line.</desc><g font-size="16" fill="var(--color-fg-muted)"><path d="M50 236.0H498" stroke="var(--color-border)"/><text x="42" y="240.0" text-anchor="end">0.00</text><path d="M50 171.0H498" stroke="var(--color-border)"/><text x="42" y="175.0" text-anchor="end">0.05</text><path d="M50 106.0H498" stroke="var(--color-border)"/><text x="42" y="110.0" text-anchor="end">0.10</text><path d="M50 41.0H498" stroke="var(--color-border)"/><text x="42" y="45.0" text-anchor="end">0.15</text><text x="131.4" y="256" text-anchor="middle">-0.5</text><text x="274.0" y="256" text-anchor="middle">0</text><text x="416.6" y="256" text-anchor="middle">0.5</text><text x="274.0" y="278" text-anchor="middle">Angle after the quadrant rotation (rad)</text><text x="4" y="15">Largest error (degrees)</text></g><path d="M50 199.6H498" stroke="var(--color-fg-muted)" stroke-dasharray="4 4" fill="none"/><path d="M50 163.0V163.0H59.0V101.1H67.9V101.1H76.9V100.7H85.8V101.9H94.8V103.7H103.8V112.4H112.7V112.7H121.7V114.9H130.6V57.9H139.6V57.7H148.6V55.4H157.5V55.3H166.5V45.5H175.4V45.3H184.4V43.9H193.4V44.4H202.3V45.2H211.3V105.6H220.2V104.5H229.2V104.6H238.2V94.1H247.1V93.3H256.1V92.5H265.0V92.6H274.0V82.9H283.0V83.1H291.9V85.0H300.9V84.7H309.8V95.0H318.8V95.0H327.8V96.7H336.7V35.7H345.7V34.9H354.6V35.0H363.6V36.1H372.6V36.4H381.5V47.0H390.5V47.3H399.4V48.5H408.4V48.8H417.4V123.5H426.3V122.4H435.3V121.9H444.2V112.9H453.2V111.5H462.2V110.1H471.1V108.7H480.1V109.3H489.0V171.4H498.0" stroke="var(--color-accent)" stroke-width="2" fill="none"/><path d="M50 199.1V199.1H59.0V198.2H67.9V197.4H76.9V196.4H85.8V196.7H94.8V194.4H103.8V194.8H112.7V195.7H121.7V196.0H130.6V195.3H139.6V195.6H148.6V196.9H157.5V196.5H166.5V197.7H175.4V198.6H184.4V198.1H193.4V198.6H202.3V196.6H211.3V197.1H220.2V194.9H229.2V195.3H238.2V195.3H247.1V195.9H256.1V197.9H265.0V197.6H274.0V197.9H283.0V197.5H291.9V196.2H300.9V195.6H309.8V194.9H318.8V195.5H327.8V196.9H336.7V196.5H345.7V198.3H354.6V198.8H363.6V199.1H372.6V198.0H381.5V197.8H390.5V197.3H399.4V195.2H408.4V194.8H417.4V193.6H426.3V193.8H435.3V194.9H444.2V195.4H453.2V196.3H462.2V196.1H471.1V197.6H480.1V197.9H489.0V198.5H498.0" stroke="var(--color-fg)" stroke-width="2" fill="none"/><g font-size="17" fill="var(--color-fg)"><text x="508" y="112.6">Uncorrected</text><text x="508" y="184.0">Corrected</text><text x="508" y="211.3" fill="var(--color-fg-muted)">Stated: 0.028</text></g></svg>
+          <figcaption>Source: this review, register-level simulation of 411,776 rotations, worst case in 50 angle intervals. The conventional CORDIC, omitted here, peaks at 0.031 degrees.</figcaption>
+        </figure>
+        <h3>The correction</h3>
+        <p>The first four stages cause nearly all of the error, and their directions depend on only four bits. A 16-word table therefore holds every possible value. One subtraction removes it from the leftover angle before the last rotation. The table works beside the first stage, so latency stays at 10 cycles.</p>
+        <figure>
+          <p class="small"><strong>Figure 2.2</strong> A table and a subtractor, outlined in blue, are the only additions</p>
+          <svg viewBox="0 0 640 236" role="img" aria-labelledby="f2t f2d" fill="var(--color-fg)"><title id="f2t">The corrected rotator</title><desc id="f2d">x, y and the angle enter a quadrant rotation, then seven micro-rotations, a nano-rotation and output rounding. The top seven bits of the reduced angle set the directions of the micro-rotations. The top four also address a 16-word table. The table output is subtracted from the low angle bits to give the nano-rotation index. The table and the subtractor are the added parts.</desc><defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--color-fg)"/></marker></defs><rect x="58" y="20" width="104" height="56" fill="var(--color-code-bg)" stroke="var(--color-fg-muted)" stroke-width="1"/><text x="110.0" y="45.0" text-anchor="middle" font-size="16" font-weight="600">Quadrant</text><text x="110.0" y="64.0" text-anchor="middle" font-size="15" fill="var(--color-fg-muted)">1 cycle</text><rect x="200" y="20" width="150" height="56" fill="var(--color-code-bg)" stroke="var(--color-fg-muted)" stroke-width="1"/><text x="275.0" y="45.0" text-anchor="middle" font-size="16" font-weight="600">7 micro-rotations</text><text x="275.0" y="64.0" text-anchor="middle" font-size="15" fill="var(--color-fg-muted)">7 cycles</text><rect x="388" y="20" width="124" height="56" fill="var(--color-code-bg)" stroke="var(--color-fg-muted)" stroke-width="1"/><text x="450.0" y="45.0" text-anchor="middle" font-size="16" font-weight="600">Nano-rotation</text><text x="450.0" y="64.0" text-anchor="middle" font-size="15" fill="var(--color-fg-muted)">1 cycle</text><rect x="550" y="20" width="80" height="56" fill="var(--color-code-bg)" stroke="var(--color-fg-muted)" stroke-width="1"/><text x="590.0" y="45.0" text-anchor="middle" font-size="16" font-weight="600">Round</text><text x="590.0" y="64.0" text-anchor="middle" font-size="15" fill="var(--color-fg-muted)">1 cycle</text><rect x="200" y="138" width="150" height="56" fill="var(--color-code-bg)" stroke="var(--color-accent)" stroke-width="2"/><text x="275.0" y="163.0" text-anchor="middle" font-size="16" font-weight="600">Error table</text><text x="275.0" y="182.0" text-anchor="middle" font-size="15" fill="var(--color-fg-muted)">16 words</text><rect x="388" y="138" width="124" height="56" fill="var(--color-code-bg)" stroke="var(--color-accent)" stroke-width="2"/><text x="450.0" y="163.0" text-anchor="middle" font-size="16" font-weight="600">Subtract</text><text x="450.0" y="182.0" text-anchor="middle" font-size="15" fill="var(--color-fg-muted)">low bits</text><text x="4" y="53" font-size="16">x, y, &#952;</text><path d="M48 48H56" fill="none" stroke="var(--color-fg)" marker-end="url(#a2)"/><path d="M162 48H198" fill="none" stroke="var(--color-fg)" marker-end="url(#a2)"/><path d="M350 48H386" fill="none" stroke="var(--color-fg)" marker-end="url(#a2)"/><path d="M512 48H548" fill="none" stroke="var(--color-fg)" marker-end="url(#a2)"/><path d="M110 76V166H198" fill="none" stroke="var(--color-fg)" marker-end="url(#a2)"/><path d="M110 106H275V78" fill="none" stroke="var(--color-fg)" marker-end="url(#a2)"/><path d="M350 166H386" fill="none" stroke="var(--color-fg)" marker-end="url(#a2)"/><path d="M450 138V78" fill="none" stroke="var(--color-fg)" marker-end="url(#a2)"/><path d="M110 166V220H450V196" fill="none" stroke="var(--color-fg)" marker-end="url(#a2)"/><g font-size="15" fill="var(--color-fg-muted)"><text x="118" y="100">7 direction bits</text><text x="118" y="160">top 4</text><text x="118" y="214">7 low bits</text><text x="458" y="112">index k</text></g></svg>
+          <figcaption>Source: this review, after Khan.</figcaption>
+        </figure>
+        <h3>What was rebuilt</h3>
+        <p>Three 16-bit rotators were first written from the paper&rsquo;s equations: uncorrected, corrected, and a conventional 12-stage CORDIC. The paper links no code. A Python model predicts every output bit.<sup><a href="#n3">3</a></sup> Simulation matched it on all 411,776 rotations, covering all 51,472 input angles with eight vectors each.</p>
+        <table>
+          <caption class="small">Error in degrees, worst case and root mean square (RMS)</caption>
+          <thead><tr><th scope="col">Rotator</th><th scope="col">Paper</th><th scope="col">Review</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Uncorrected</th><td>0.155 / 0.091</td><td>0.155 / 0.091</td></tr>
+            <tr><th scope="row">Corrected</th><td>0.033 / 0.016</td><td>0.033 / 0.016</td></tr>
+            <tr><th scope="row">Conventional</th><td>0.031 / 0.016</td><td>0.031 / 0.016</td></tr>
+          </tbody>
+        </table>
+        <p>The test vectors differ from the paper&rsquo;s. Theirs have magnitudes from 0.5 to 1. These run from 0.50 to 0.90, because that range is cheap to generate on the chip.</p>
+
+        <h3>Area and speed</h3>
+        <p>The paper reports that the correction adds 7 look-up tables (0.9 percent) on an AMD/Xilinx Kintex-7, and that the corrected rotator is 4 percent smaller than the conventional one.<sup><a href="#n1">1</a></sup> The review compiled each design for an Agilex 3 A3CY100BM16AE7S in Quartus Prime Pro 26.1, with multiplier blocks turned off. Each result is the median of five placement seeds, and the repository has every run.</p>
+        <table>
+          <caption class="small">Agilex 3 results, median of five seeds</caption>
+          <thead><tr><th scope="col">Rotator</th><th scope="col">ALMs</th><th scope="col">Registers</th><th scope="col">Clock (MHz)</th><th scope="col">Delay (ns)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Uncorrected</th><td>725</td><td>446</td><td>215</td><td>46</td></tr>
+            <tr><th scope="row">Corrected</th><td>734</td><td>448</td><td>231</td><td>43</td></tr>
+            <tr><th scope="row">Conventional</th><td>415</td><td>679</td><td>353</td><td>40</td></tr>
+            <tr><th scope="row">Corrected, rewritten</th><td>439</td><td>448</td><td>319</td><td>31</td></tr>
+          </tbody>
+        </table>
+        <p class="small">Registers are counted after synthesis. Delay is latency in cycles divided by the median clock rate. The conventional design is held to 353 MHz by the device&rsquo;s minimum clock period; its logic alone reaches about 400 MHz.</p>
+        <p>The correction stays cheap. The comparison with the conventional design does not hold. The corrected rotator needs 734 ALMs against 415, and its clock is slower. It keeps its advantage in registers and in cycles.</p>
+        <h3>Where the area goes</h3>
+        <p>To turn backward, each stage swaps x and y before and after its additions. On Agilex 3 those multiplexers need logic of their own. A six-input look-up table on the Kintex-7 may absorb some of that work, which would explain the paper&rsquo;s different result. This review did not test that.</p>
+        <p>The swap is unnecessary. Expanding it shows that the direction can choose between adding and subtracting instead. The rewritten stages give the same output bits on all 411,776 rotations and cut the corrected rotator to 439 ALMs, 40 percent fewer.<sup><a href="#n3">3</a></sup> It is still slightly larger than the conventional design, with 34 percent fewer registers and the shortest delay in the table.</p>
+        <h3>What was not tested</h3>
+        <p>The design has not run on hardware. A self-test for the Arrow AXC3000 board is built and compares output signatures with the model, but the board has not been programmed. This review also skips power, the paper&rsquo;s canonical-signed-digit variants, and its second correction.</p>
+      </section>
+
+      <section class="chapter__body">
+        <h2>Over the horizon</h2>
+        <h3>Checking other rotators</h3>
+        <p>The analysis needs only the stage coefficients. Anyone using a rotator with directions fixed in advance can add up its stage mismatches in a few lines of code before simulating anything. The paper finds a larger gap in an eight-stage variant: about 25 times its stated resolution.<sup><a href="#n1">1</a></sup> This review did not check that figure.</p>
+        <h3>Choosing coefficients and table together</h3>
+        <p>The paper names one next step: choosing the stage coefficients and the table jointly for a target error. With the table in place, a stage no longer needs an accurate angle, only a constant gain. That could allow cheaper coefficients in the first three stages. It is untested.</p>
+      </section>
+
+      <section class="chapter__body">
+        <h2>Policy issues</h2>
+        <h3>Reporting accuracy</h3>
+        <p>Resolution describes the last stage. Accuracy describes the whole circuit. A datasheet or paper that gives only the first invites a wrong choice. End-to-end worst-case error, over all input angles, is a better requirement, and this review computed it for 411,776 rotations on a desktop computer.</p>
+        <h3>Open code</h3>
+        <p>The paper leaves some choices unstated, including the conventional design&rsquo;s angle width. This review used 17 fractional bits. Published code would remove the guesswork.</p>
+      </section>
+
+      <section class="chapter__body">
+        <h2>Notes</h2>
+        <ol class="notes">
+          <li id="n1">Mohd Tasleem Khan, &ldquo;<a href="https://arxiv.org/abs/2612.45688v1">Resolution Is Not Accuracy in Direct-Bit-Controlled CORDIC Rotators</a>,&rdquo; arXiv:2612.45688v1, December 28, 2026. The paper&rsquo;s error and area figures are from Table IV.</li>
+          <li id="n2">The UD CORDIC is prior work by others. The paper cites it as reference 21 and takes the coefficients from it.</li>
+          <li id="n3">Code, model, testbench and scripts: <a href="https://github.com/fpga-professional-association/ud-cordic-fix">fpga-professional-association/ud-cordic-fix</a>.</li>
+        </ol>
+        <h3>Contributors</h3>
+        <p>FPGA Professional Association. Implementation, simulation and text prepared with Claude Code. The author of the paper was not contacted before publication.</p>
+      </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <p class="site-footer__contact">Contact: <a href="mailto:contact@fpgapa.org">contact@fpgapa.org</a></p>
+    <p>Code: <a href="https://github.com/fpga-professional-association/fpgapa_website/blob/main/LICENSE">MIT</a>. Content: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://github.com/fpga-professional-association/fpgapa_website">Source on GitHub</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -439,6 +439,95 @@ section + section {
   color: var(--color-accent);
 }
 
+/* Paper reviews (research/) */
+
+.chapter__tab {
+  display: inline-block;
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-size: 1.25rem;
+}
+
+.chapter__title {
+  margin: 0;
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--color-fg-muted);
+}
+
+.chapter__open {
+  border: 1px solid var(--color-fg-muted);
+}
+
+.chapter__open > section {
+  margin: 0;
+  padding: var(--space-4);
+}
+
+.chapter__open h2 {
+  margin-top: 0;
+}
+
+.takeaways {
+  background: var(--color-code-bg);
+}
+
+.takeaways h2 {
+  color: var(--color-accent);
+  font-size: 1.125rem;
+  text-transform: uppercase;
+}
+
+.takeaways li + li {
+  margin-top: var(--space-3);
+}
+
+.chapter__body {
+  margin-top: var(--space-5);
+  border-top: 2px solid var(--color-fg);
+}
+
+.chapter__body h2 {
+  column-span: all;
+  margin-top: var(--space-3);
+}
+
+.chapter__body h3 {
+  margin-top: var(--space-3);
+  color: var(--color-accent);
+  font-size: 1.0625rem;
+  font-style: italic;
+  break-after: avoid;
+}
+
+.chapter figure {
+  margin: 0 0 var(--space-4);
+}
+
+.chapter figcaption,
+.notes {
+  font-size: 0.875rem;
+}
+
+.chapter figure,
+.chapter table {
+  break-inside: avoid;
+}
+
+@media (min-width: 900px) {
+  .chapter__open {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .chapter__body {
+    columns: 2;
+    column-gap: var(--space-5);
+    column-rule: 1px solid var(--color-border);
+  }
+}
+
 /* Mobile */
 
 @media (max-width: 600px) {

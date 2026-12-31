@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paper reviews &mdash; FPGA Professional Association</title>
+  <meta name="description" content="FPGA papers rebuilt independently, with the claim, the method, and the result, whichever way it goes.">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:title" content="Paper reviews">
+  <meta property="og:description" content="FPGA papers rebuilt independently, with the claim, the method, and the result, whichever way it goes.">
+  <meta property="og:type" content="website">
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-header__brand" href="/">FPGA PA</a>
+    <nav class="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about.html">About</a></li>
+        <li><a href="/resources.html">Resources</a></li>
+        <li><a href="/tools.html">Tools</a></li>
+        <li><a href="/research/" aria-current="page">Paper reviews</a></li>
+        <li><a href="/blog.html">Blog</a></li>
+        <li><a href="/contribute.html">Contribute</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="site-main">
+  <div class="container">
+    <article>
+
+      <h1>Paper reviews</h1>
+      <p class="lead">Each review takes one published claim about field-programmable gate array (FPGA) design, rebuilds the idea, and reports what happened, including when it did not work.</p>
+
+      <h2>Reviews</h2>
+      <dl>
+        <dt><a href="/research/sliceforge-agilex/">01. SliceForge on Agilex 3</a></dt>
+        <dd>2026-12-31. Ported. SliceForge reports 34% fewer slices than a vendor multiplier on an AMD device. Multipliers built its way on an Altera Agilex 3 device were 3% to 21% larger than the default ones.</dd>
+        <dt><a href="/research/ud-cordic-fix/">02. Resolution and accuracy in direct-bit CORDIC rotators</a></dt>
+        <dd>2026-12-31. Ported. A 16-word table cuts the worst-case error of a direct-bit CORDIC rotator from 0.155 to 0.033 degrees in simulation, matching the paper. On an Altera Agilex 3 device the table is cheap, but the paper&rsquo;s area advantage over a conventional CORDIC does not carry over.</dd>
+      </dl>
+
+      <h2>How a review works</h2>
+      <p>A review quotes the claim with its conditions, builds an original implementation, and tests it. The report states how the review&rsquo;s conditions differ from the paper&rsquo;s, what was measured, what was only modeled, and what was not tested.</p>
+      <p>A result from a different device or tool cannot confirm or refute the original number. It shows only whether the idea carries over.</p>
+
+      <h2>Verdicts</h2>
+      <dl>
+        <dt>Reproduced</dt>
+        <dd>Same conditions as the paper, with the result inside the expected range.</dd>
+        <dt>Partly reproduced</dt>
+        <dd>Some of the tested claims held. The report lists which.</dd>
+        <dt>Not reproduced</dt>
+        <dd>Same conditions, with the result outside the expected range after the authors had a chance to respond. This describes the attempt, not the authors&rsquo; honesty.</dd>
+        <dt>Ported</dt>
+        <dd>Different device or tool. The report says whether the benefit carried over and makes no ruling on the original number.</dd>
+        <dt>Not testable</dt>
+        <dd>Code, settings, hardware, or license terms are missing. The report says which.</dd>
+      </dl>
+
+      <p>To report an error in a review, see <a href="/contribute.html">Contribute</a>.</p>
+
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <p class="site-footer__contact">Contact: <a href="mailto:contact@fpgapa.org">contact@fpgapa.org</a></p>
+    <p>Code: <a href="https://github.com/fpga-professional-association/fpgapa_website/blob/main/LICENSE">MIT</a>. Content: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://github.com/fpga-professional-association/fpgapa_website">Source on GitHub</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

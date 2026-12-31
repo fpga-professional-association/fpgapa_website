@@ -46,7 +46,7 @@
           <ul>
             <li><strong>Verdict: Ported.</strong> SliceForge reports 34% fewer slices than a vendor multiplier on an AMD Virtex-7. Ported to an Altera Agilex 3 device, multipliers built its way were 3% to 21% larger than the ones Quartus Prime builds by default.</li>
             <li>The paper&rsquo;s saving depends on adding three bits per column in one logic cell. An Agilex 3 adder bit takes four inputs and has one output, so neither of the paper&rsquo;s two carry-chain tiles fits in it.</li>
-            <li>This test used a different device and tool. It does not confirm or refute the paper&rsquo;s own figures.</li>
+            <li>On an AMD Artix-7 used in the paper, all eight SliceForge results rerun here match the published slices, LUTs and delay exactly. The method works as reported there. The paper&rsquo;s Virtex-7 and UltraScale+ results were not rerun.</li>
           </ul>
         </section>
         <section>
@@ -64,6 +64,21 @@
         <p>Averaged over operand widths of 8 bits and up, the paper reports that its dense variant uses 34% fewer slices than the area-optimized Vivado multiplier core at 18% higher delay. Its fast variant uses 16% fewer slices at 3% lower delay. The saving grows to 39% on UltraScale+ devices.<sup><a href="#n1">1</a></sup></p>
         <p>The authors state that the method should move to other vendors by deriving a new tile library. They did not test one outside AMD.</p>
 
+        <h3>The claim on AMD</h3>
+        <p>This review reran the authors&rsquo; dense and fast netlists on the Artix-7 XC7A100T with Vivado 2025.2, using the paper&rsquo;s two-pass method.<sup><a href="#n2">2</a></sup></p>
+        <figure>
+          <table>
+            <thead><tr><th>Width</th><th><code>a*b</code></th><th>Dense</th><th>Fast</th></tr></thead>
+            <tbody>
+<tr><td>4&times;4</td><td>5</td><td>5 (0%)</td><td>3 (&minus;40%)</td></tr>
+<tr><td>8&times;8</td><td>22</td><td>12 (&minus;45%)</td><td>15 (&minus;32%)</td></tr>
+<tr><td>12&times;12</td><td>45</td><td>26 (&minus;42%)</td><td>34 (&minus;24%)</td></tr>
+<tr><td>16&times;16</td><td>79</td><td>48 (&minus;39%)</td><td>62 (&minus;22%)</td></tr>
+            </tbody>
+          </table>
+          <figcaption>TABLE 1.1&ensp;Occupied slices on Artix-7 XC7A100T, one run each. The dense and fast columns equal the authors&rsquo; published values. The <code>a*b</code> column is Vivado&rsquo;s own logic multiplier, a larger baseline than the core the paper uses.</figcaption>
+        </figure>
+
         <h3>Where the saving comes from</h3>
         <p>Multiplication produces a heap of bits that must be added. The paper&rsquo;s dense tile adds three bits per column using one LUT site per column. The site computes the sum bit and also sends a carry-save bit to its neighbor. The fast tile recomputes that bit locally and needs five inputs per site.</p>
 
@@ -79,12 +94,13 @@
               <tr><td>Control</td><td>Four inputs, two shared across an ALM</td><td>Fits, all four inputs kept</td></tr>
             </tbody>
           </table>
-          <figcaption>TABLE 1.1&ensp;Tile requirements against the Agilex 3 logic cell. Source: project repository, <code>quartus/gate</code>.</figcaption>
+          <figcaption>TABLE 1.2&ensp;Tile requirements against the Agilex 3 logic cell. Source: project repository, <code>quartus/gate</code>.</figcaption>
         </figure>
+        <p>Altera&rsquo;s design handbook states the same limit: the Hyperflex ALM can implement only a two-input add and has no shared arithmetic mode, which earlier families had.<sup><a href="#n3">3</a></sup></p>
         <p>Without those tiles, a chain adds two bits per column. Each ALUT then removes at most one bit from the heap. The paper&rsquo;s dense tile removes up to 1.9 per site.</p>
 
         <h3>Area</h3>
-        <p>An integer program chose the cheapest multiplier from the tiles that remain. It needs 16, 64, 144 and 256 ALUTs at 4, 8, 12 and 16 bits, which is the square of the width each time. Table 1.2 gives the counts after synthesis.</p>
+        <p>An integer program chose the cheapest multiplier from the tiles that remain. It needs 16, 64, 144 and 256 ALUTs at 4, 8, 12 and 16 bits, which is the square of the width each time. Table 1.3 gives the counts after synthesis.</p>
         <figure>
           <table>
             <thead><tr><th>Width</th><th><code>a*b</code></th><th>Fractal mode</th><th>SliceForge-style</th><th>Change</th></tr></thead>
@@ -95,7 +111,7 @@
 <tr><td>16&times;16</td><td>241</td><td>242</td><td>266</td><td>+10%</td></tr>
             </tbody>
           </table>
-          <figcaption>TABLE 1.2&ensp;ALUTs per multiplier, 16 copies of each, unsigned. An ALM holds two ALUTs. Change is SliceForge-style against <code>a*b</code>. Fractal mode is a Quartus synthesis setting for small multipliers. Counts were identical for three fitter seeds.</figcaption>
+          <figcaption>TABLE 1.3&ensp;ALUTs per multiplier, 16 copies of each, unsigned. An ALM holds two ALUTs. Change is SliceForge-style against <code>a*b</code>. Fractal mode is a Quartus synthesis setting for small multipliers. Counts were identical for three fitter seeds.</figcaption>
         </figure>
         <p>The SliceForge-style design is larger at every width. At 12 bits the solver predicted a small win, 144 ALUTs against 146, and synthesis removed it. Synthesized counts run 1 to 10 ALUTs above the solver&rsquo;s. The likely cause is input sharing within an ALM, which the solver does not model.</p>
 
@@ -110,7 +126,7 @@
 <tr><td>16&times;16</td><td>6.09&ndash;6.20</td><td>6.41&ndash;6.69</td><td>6.11&ndash;6.24</td></tr>
             </tbody>
           </table>
-          <figcaption>TABLE 1.3&ensp;Register-to-register delay in nanoseconds. Range over three seeds, worst of 16 copies, slowest timing corner.</figcaption>
+          <figcaption>TABLE 1.4&ensp;Register-to-register delay in nanoseconds. Range over three seeds, worst of 16 copies, slowest timing corner.</figcaption>
         </figure>
         <p>The SliceForge-style design is faster at 4 bits and slower at 12. At 8 and 16 bits its range overlaps that of <code>a*b</code>, so three seeds show no difference. Fractal mode saved no area at any width here and was slower at 4, 8 and 16 bits. It was compiled as a separate project, so part of that delay gap may come from placement.</p>
 
@@ -121,6 +137,8 @@
         <h2>Over the horizon</h2>
         <h3>What was not tested</h3>
         <p>Nothing here ran on a board. Correctness comes from simulation: every operand pair at 4 and 8 bits, and corner cases plus 200,000 random pairs at 12 and 16 bits, with no errors. Area and delay come from the fitter and static timing analysis. Signed operands, widths above 16 and the paper&rsquo;s neural-network accelerator were left out.</p>
+        <h3>Other Altera devices</h3>
+        <p>An Agilex 5 A5ED065 gives the same ALUT counts as Agilex 3 at every width, in synthesis only. Cyclone V, Arria V and Arria 10 have a three-input add mode, so the method has a better chance there. This review did not test them.</p>
         <h3>What could still work</h3>
         <p>The solver is optimal only for its own tiles and a limited number of compression levels. Quartus beats it at 4, 8 and 16 bits, so better structures exist outside this library. A tile set drawn from those structures is the next thing to try.</p>
         <p>The solver also ignores one rule: the two adder bits in an ALM share two inputs. In about 7,000 placed ALMs, none used more than six distinct inputs. That makes the solver&rsquo;s counts optimistic.</p>
@@ -129,7 +147,7 @@
         <h3>Comparing area across vendors</h3>
         <p>A slice, an ALM and an ALUT are different units. A percentage saved in one does not transfer to another, and a paper that reports savings on one vendor&rsquo;s devices should say so in its headline figure. SliceForge does name its devices.</p>
         <h3>Undocumented cells</h3>
-        <p>Work like this depends on knowing exactly what a logic cell can do. AMD publishes that detail in its configurable logic block guides, which the paper cites. For Agilex 3 this review had to infer it from error messages and exported netlists.</p>
+        <p>Work like this depends on knowing exactly what a logic cell can do. AMD publishes that detail in its configurable logic block guides, which the paper cites. Altera documents the two-input limit. The input-sharing rule inside an ALM came from exported netlists and a fitter error, because this review found no public description of it.</p>
         <h3>Review status</h3>
         <p>This report is unreviewed. The authors of SliceForge have not been contacted. Corrections are welcome through the <a href="https://github.com/fpga-professional-association/sliceforge-agilex/issues">project repository</a> and will be dated here.</p>
 
@@ -137,10 +155,11 @@
         <ol class="notes">
           <li id="n1">S. Yao, R. Wang, K. Li, H. Ji and Z. Chen, &ldquo;SliceForge: ILP-Based Slice-Granular Multiplier Synthesis for FPGAs,&rdquo; <a href="https://arxiv.org/abs/2612.44618v1">arXiv:2612.44618v1</a>, December 28, 2026. Paper licensed CC BY 4.0. The authors&rsquo; code is at <a href="https://github.com/yaoss96/SliceForge">github.com/yaoss96/SliceForge</a>.</li>
           <li id="n2">Source, scripts and raw results: <a href="https://github.com/fpga-professional-association/sliceforge-agilex">github.com/fpga-professional-association/sliceforge-agilex</a>. Device A3CY100BM16AE7S, Quartus Prime Pro 26.1.0 Build 110. The solver and register-transfer level (RTL) code are original and use the paper&rsquo;s formulation.</li>
+          <li id="n3">Altera, <a href="https://www.intel.com/content/www/us/en/docs/programmable/683353/24-3/ternary-adders.html">Hyperflex Architecture High-Performance Design Handbook, &ldquo;Ternary Adders&rdquo;</a>.</li>
         </ol>
 
         <h2>Contributors</h2>
-        <p>FPGA Professional Association. Built and written with Claude Code, an AI coding agent. Published 2026-12-31. The chapter layout is modeled on the <a href="https://setr.stanford.edu/">Stanford Emerging Technology Review</a>, which is not affiliated with this report.</p>
+        <p>FPGA Professional Association. Built and written with Claude Code, an AI coding agent. Published 2026-12-31. Revised the same day to add the Artix-7 and Agilex 5 results and to correct the statement on Altera documentation. The chapter layout is modeled on the <a href="https://setr.stanford.edu/">Stanford Emerging Technology Review</a>, which is not affiliated with this report.</p>
       </div>
 
     </article>

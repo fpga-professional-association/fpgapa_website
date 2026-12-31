@@ -518,9 +518,42 @@ section + section {
   font-size: 0.875rem;
 }
 
+.notes,
+.chapter__body .fn {
+  overflow-wrap: anywhere;
+}
+
 .chapter figure,
 .chapter table {
   break-inside: avoid;
+}
+
+.report-cover--center img {
+  object-position: 50% 50%;
+}
+
+.chapter figure.wide {
+  column-span: all;
+  margin-top: var(--space-4);
+}
+
+.chapter__body table {
+  font-size: 0.875rem;
+}
+
+.chapter__table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.chapter td:first-child {
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .chapter__body table {
+    min-width: 540px;
+  }
 }
 
 @media (min-width: 900px) {

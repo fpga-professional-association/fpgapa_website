@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CORDIC resolution and accuracy &mdash; FPGA PA</title>
-  <meta name="description" content="A rebuild of arXiv 2612.45688: a 16-word table cuts the worst-case error of a direct-bit CORDIC rotator from 0.155 to 0.033 degrees in simulation, with area and speed on Agilex 3.">
+  <meta name="description" content="A rebuild of arXiv 2612.45688: a 16-word table cuts the worst-case error of a direct-bit CORDIC rotator from 0.155 to 0.033 degrees, with area, speed and a hardware test on Agilex 3.">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/styles.css">
   <meta property="og:title" content="Resolution and accuracy in direct-bit CORDIC rotators">
-  <meta property="og:description" content="A rebuild of arXiv 2612.45688: a 16-word table cuts the worst-case error of a direct-bit CORDIC rotator from 0.155 to 0.033 degrees in simulation, with area and speed on Agilex 3.">
+  <meta property="og:description" content="A rebuild of arXiv 2612.45688: a 16-word table cuts the worst-case error of a direct-bit CORDIC rotator from 0.155 to 0.033 degrees, with area, speed and a hardware test on Agilex 3.">
   <meta property="og:type" content="article">
 </head>
 <body>
@@ -103,8 +103,10 @@
         <h3>Where the area goes</h3>
         <p>To turn backward, each stage swaps x and y before and after its additions. On Agilex 3 those multiplexers need logic of their own. A six-input look-up table on the Kintex-7 may absorb some of that work, which would explain the paper&rsquo;s different result. This review did not test that.</p>
         <p>The swap is unnecessary. Expanding it shows that the direction can choose between adding and subtracting instead. The rewritten stages give the same output bits on all 411,776 rotations and cut the corrected rotator to 439 ALMs, 40 percent fewer.<sup><a href="#n3">3</a></sup> It is still slightly larger than the conventional design, with 34 percent fewer registers and the shortest delay in the table.</p>
+        <h3>Hardware test</h3>
+        <p>The first three rotators ran on an Arrow AXC3000 board at 150 MHz. The chip generated all 411,776 rotations and reduced each output stream to a 32-bit signature. All three signatures matched the model, so the hardware outputs are almost certainly the simulated ones.<sup><a href="#n3">3</a></sup> The board does not measure the error itself.</p>
         <h3>What was not tested</h3>
-        <p>The design has not run on hardware. A self-test for the Arrow AXC3000 board is built and compares output signatures with the model, but the board has not been programmed. This review also skips power, the paper&rsquo;s canonical-signed-digit variants, and its second correction.</p>
+        <p>The rewritten stages were checked in simulation only. This review also skips power, the paper&rsquo;s canonical-signed-digit variants, and its second correction.</p>
       </section>
 
       <section class="chapter__body">

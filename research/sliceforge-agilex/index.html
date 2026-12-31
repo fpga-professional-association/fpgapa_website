@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SliceForge on Agilex 3 &mdash; FPGA Professional Association</title>
+  <meta name="description" content="Paper review 01. SliceForge saves slices on AMD devices. Ported to an Altera Agilex 3 device, its carry-chain tiles do not fit the logic cell.">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:title" content="SliceForge on Agilex 3">
+  <meta property="og:description" content="Paper review 01. SliceForge saves slices on AMD devices. Ported to an Altera Agilex 3 device, its carry-chain tiles do not fit the logic cell.">
+  <meta property="og:type" content="article">
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-header__brand" href="/">FPGA PA</a>
+    <nav class="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about.html">About</a></li>
+        <li><a href="/resources.html">Resources</a></li>
+        <li><a href="/tools.html">Tools</a></li>
+        <li><a href="/research/" aria-current="page">Paper reviews</a></li>
+        <li><a href="/blog.html">Blog</a></li>
+        <li><a href="/contribute.html">Contribute</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="site-main">
+  <div class="container container--landing">
+    <article class="chapter">
+
+      <p class="small"><a href="/research/">Paper reviews</a> &rsaquo; SliceForge on Agilex 3</p>
+      <p class="chapter__tab">01</p>
+      <h1 class="chapter__title">SliceForge on Agilex 3</h1>
+
+      <div class="chapter__open">
+        <section class="takeaways">
+          <h2>Key takeaways</h2>
+          <ul>
+            <li><strong>Verdict: Ported.</strong> SliceForge reports 34% fewer slices than a vendor multiplier on an AMD Virtex-7. Ported to an Altera Agilex 3 device, multipliers built its way were 3% to 21% larger than the ones Quartus Prime builds by default.</li>
+            <li>The paper&rsquo;s saving depends on adding three bits per column in one logic cell. An Agilex 3 adder bit takes four inputs and has one output, so neither of the paper&rsquo;s two carry-chain tiles fits in it.</li>
+            <li>This test used a different device and tool. It does not confirm or refute the paper&rsquo;s own figures.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Overview</h2>
+          <p>A field-programmable gate array (FPGA) can multiply in dedicated digital signal processing (DSP) blocks or in general logic. Designs with many small multipliers, such as quantized neural networks, often run out of DSP blocks and use logic.</p>
+          <p>Multiplier generators usually minimize the count of look-up tables (LUTs). Chips allocate logic in larger units. On AMD 7-series devices that unit is a slice of four LUTs and one carry chain. SliceForge, a December 2026 preprint by Yao and others, minimizes occupied slices instead.<sup><a href="#n1">1</a></sup></p>
+          <p>This review rebuilds the idea for an Altera Agilex 3 device and compares it with the multipliers that Quartus Prime Pro 26.1 builds from <code>a*b</code>.</p>
+        </section>
+      </div>
+
+      <div class="chapter__body">
+        <h2>Key developments</h2>
+
+        <h3>The claim</h3>
+        <p>Averaged over operand widths of 8 bits and up, the paper reports that its dense variant uses 34% fewer slices than the area-optimized Vivado multiplier core at 18% higher delay. Its fast variant uses 16% fewer slices at 3% lower delay. The saving grows to 39% on UltraScale+ devices.<sup><a href="#n1">1</a></sup></p>
+        <p>The authors state that the method should move to other vendors by deriving a new tile library. They did not test one outside AMD.</p>
+
+        <h3>Where the saving comes from</h3>
+        <p>Multiplication produces a heap of bits that must be added. The paper&rsquo;s dense tile adds three bits per column using one LUT site per column. The site computes the sum bit and also sends a carry-save bit to its neighbor. The fast tile recomputes that bit locally and needs five inputs per site.</p>
+
+        <h3>What an Agilex 3 cell allows</h3>
+        <p>Agilex 3 logic is built from adaptive logic modules (ALMs). Each holds two adaptive look-up tables (ALUTs) and two adder bits. The review built each tile directly from the device&rsquo;s logic cell to see what the tool accepts.<sup><a href="#n2">2</a></sup></p>
+        <figure>
+          <table>
+            <thead><tr><th>Needed by</th><th>Requirement</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Dense tile</td><td>Sum and a second function from one cell</td><td>Rejected with an error</td></tr>
+              <tr><td>Fast tile</td><td>Five inputs to one adder bit</td><td>Fifth input dropped with no message</td></tr>
+              <tr><td>Control</td><td>Four inputs, none shared across an ALM</td><td>Fitter internal error, twice</td></tr>
+              <tr><td>Control</td><td>Four inputs, two shared across an ALM</td><td>Fits, all four inputs kept</td></tr>
+            </tbody>
+          </table>
+          <figcaption>TABLE 1.1&ensp;Tile requirements against the Agilex 3 logic cell. Source: project repository, <code>quartus/gate</code>.</figcaption>
+        </figure>
+        <p>Without those tiles, a chain adds two bits per column. Each ALUT then removes at most one bit from the heap. The paper&rsquo;s dense tile removes up to 1.9 per site.</p>
+
+        <h3>Area</h3>
+        <p>An integer program chose the cheapest multiplier from the tiles that remain. It needs 16, 64, 144 and 256 ALUTs at 4, 8, 12 and 16 bits, which is the square of the width each time. Table 1.2 gives the counts after synthesis.</p>
+        <figure>
+          <table>
+            <thead><tr><th>Width</th><th><code>a*b</code></th><th>Fractal mode</th><th>SliceForge-style</th><th>Change</th></tr></thead>
+            <tbody>
+<tr><td>4&times;4</td><td>14</td><td>14</td><td>17</td><td>+21%</td></tr>
+<tr><td>8&times;8</td><td>60</td><td>61</td><td>66</td><td>+10%</td></tr>
+<tr><td>12&times;12</td><td>146</td><td>146</td><td>150</td><td>+3%</td></tr>
+<tr><td>16&times;16</td><td>241</td><td>242</td><td>266</td><td>+10%</td></tr>
+            </tbody>
+          </table>
+          <figcaption>TABLE 1.2&ensp;ALUTs per multiplier, 16 copies of each, unsigned. An ALM holds two ALUTs. Change is SliceForge-style against <code>a*b</code>. Fractal mode is a Quartus synthesis setting for small multipliers. Counts were identical for three fitter seeds.</figcaption>
+        </figure>
+        <p>The SliceForge-style design is larger at every width. At 12 bits the solver predicted a small win, 144 ALUTs against 146, and synthesis removed it. Synthesized counts run 1 to 10 ALUTs above the solver&rsquo;s. The likely cause is input sharing within an ALM, which the solver does not model.</p>
+
+        <h3>Delay</h3>
+        <figure>
+          <table>
+            <thead><tr><th>Width</th><th><code>a*b</code></th><th>Fractal mode</th><th>SliceForge-style</th></tr></thead>
+            <tbody>
+<tr><td>4&times;4</td><td>2.47&ndash;2.60</td><td>2.87&ndash;3.27</td><td>2.27&ndash;2.33</td></tr>
+<tr><td>8&times;8</td><td>3.50&ndash;3.70</td><td>4.29&ndash;4.33</td><td>3.53&ndash;3.67</td></tr>
+<tr><td>12&times;12</td><td>5.65&ndash;5.86</td><td>5.78&ndash;5.83</td><td>5.92&ndash;6.10</td></tr>
+<tr><td>16&times;16</td><td>6.09&ndash;6.20</td><td>6.41&ndash;6.69</td><td>6.11&ndash;6.24</td></tr>
+            </tbody>
+          </table>
+          <figcaption>TABLE 1.3&ensp;Register-to-register delay in nanoseconds. Range over three seeds, worst of 16 copies, slowest timing corner.</figcaption>
+        </figure>
+        <p>The SliceForge-style design is faster at 4 bits and slower at 12. At 8 and 16 bits its range overlaps that of <code>a*b</code>, so three seeds show no difference. Fractal mode saved no area at any width here and was slower at 4, 8 and 16 bits. It was compiled as a separate project, so part of that delay gap may come from placement.</p>
+
+        <h3>Two tool problems</h3>
+        <p>Quartus Prime Pro 26.1 accepted a cell with a fifth input on its adder, removed that input, and reported nothing. The built circuit was a three-input exclusive OR. The cell, <code>tennm_lcell_comb</code>, has no public documentation that this review found, so the behavior may be intended. A designer who instantiates it by hand should simulate the fitted netlist.</p>
+        <p>The four-input control stopped the fitter with an internal error, &ldquo;An illegal ALE was detected,&rdquo; in both of two attempts. Its paired adder bits shared no inputs. The same design fits once each pair shares two, so the netlist was illegal. The tool defect is that synthesis accepted it and the fitter crashed instead of reporting a design error.</p>
+
+        <h2>Over the horizon</h2>
+        <h3>What was not tested</h3>
+        <p>Nothing here ran on a board. Correctness comes from simulation: every operand pair at 4 and 8 bits, and corner cases plus 200,000 random pairs at 12 and 16 bits, with no errors. Area and delay come from the fitter and static timing analysis. Signed operands, widths above 16 and the paper&rsquo;s neural-network accelerator were left out.</p>
+        <h3>What could still work</h3>
+        <p>The solver is optimal only for its own tiles and a limited number of compression levels. Quartus beats it at 4, 8 and 16 bits, so better structures exist outside this library. A tile set drawn from those structures is the next thing to try.</p>
+        <p>The solver also ignores one rule: the two adder bits in an ALM share two inputs. In about 7,000 placed ALMs, none used more than six distinct inputs. That makes the solver&rsquo;s counts optimistic.</p>
+
+        <h2>Policy issues</h2>
+        <h3>Comparing area across vendors</h3>
+        <p>A slice, an ALM and an ALUT are different units. A percentage saved in one does not transfer to another, and a paper that reports savings on one vendor&rsquo;s devices should say so in its headline figure. SliceForge does name its devices.</p>
+        <h3>Undocumented cells</h3>
+        <p>Work like this depends on knowing exactly what a logic cell can do. AMD publishes that detail in its configurable logic block guides, which the paper cites. For Agilex 3 this review had to infer it from error messages and exported netlists.</p>
+        <h3>Review status</h3>
+        <p>This report is unreviewed. The authors of SliceForge have not been contacted. Corrections are welcome through the <a href="https://github.com/fpga-professional-association/sliceforge-agilex/issues">project repository</a> and will be dated here.</p>
+
+        <h2>Notes</h2>
+        <ol class="notes">
+          <li id="n1">S. Yao, R. Wang, K. Li, H. Ji and Z. Chen, &ldquo;SliceForge: ILP-Based Slice-Granular Multiplier Synthesis for FPGAs,&rdquo; <a href="https://arxiv.org/abs/2612.44618v1">arXiv:2612.44618v1</a>, December 28, 2026. Paper licensed CC BY 4.0. The authors&rsquo; code is at <a href="https://github.com/yaoss96/SliceForge">github.com/yaoss96/SliceForge</a>.</li>
+          <li id="n2">Source, scripts and raw results: <a href="https://github.com/fpga-professional-association/sliceforge-agilex">github.com/fpga-professional-association/sliceforge-agilex</a>. Device A3CY100BM16AE7S, Quartus Prime Pro 26.1.0 Build 110. The solver and register-transfer level (RTL) code are original and use the paper&rsquo;s formulation.</li>
+        </ol>
+
+        <h2>Contributors</h2>
+        <p>FPGA Professional Association. Built and written with Claude Code, an AI coding agent. Published 2026-12-31. The chapter layout is modeled on the <a href="https://setr.stanford.edu/">Stanford Emerging Technology Review</a>, which is not affiliated with this report.</p>
+      </div>
+
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <p class="site-footer__contact">Contact: <a href="mailto:contact@fpgapa.org">contact@fpgapa.org</a></p>
+    <p>Code: <a href="https://github.com/fpga-professional-association/fpgapa_website/blob/main/LICENSE">MIT</a>. Content: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://github.com/fpga-professional-association/fpgapa_website">Source on GitHub</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

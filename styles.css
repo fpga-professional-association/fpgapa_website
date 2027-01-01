@@ -143,6 +143,24 @@ p {
   max-width: 70ch;
 }
 
+.post-meta {
+  color: var(--color-fg-muted);
+  font-size: 0.875rem;
+}
+
+.blog-post h2 {
+  font-size: 1.25rem;
+  margin: var(--space-5) 0 var(--space-1);
+}
+
+.blog-post .post-meta {
+  margin-bottom: var(--space-1);
+}
+
+.blog-post__summary {
+  color: var(--color-fg-muted);
+}
+
 small,
 .small {
   font-size: 0.875rem;

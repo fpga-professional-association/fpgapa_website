@@ -46,7 +46,6 @@ fpgapa_website/
 ├── index.html              # Home
 ├── about.html
 ├── resources.html
-├── tools.html
 ├── contribute.html
 ├── blog.html               # Blog index
 ├── blog/                   # Individual posts
@@ -107,13 +106,12 @@ Per `BUILD_PLAN.md` §6:
 
 ## Approved page set (v1)
 
-Five pages only. Adding pages requires maintainer approval.
+Four pages only. Adding pages requires maintainer approval.
 
 1. `index.html` — Home
 2. `about.html` — About
 3. `resources.html` — Resources
-4. `tools.html` — Tools
-5. `contribute.html` — Contribute
+4. `contribute.html` — Contribute
 
 Plus `404.html` (custom 404).
 

@@ -22,10 +22,9 @@
       <ul>
         <li><a href="/">Home</a></li>
         <li><a href="/about.html">About</a></li>
-        <li><a href="/resources.html" aria-current="page">Resources</a></li>
-        <li><a href="/tools.html">Tools</a></li>
+        <li><a href="/resources.html">Resources</a></li>
         <li><a href="/research/">Paper reviews</a></li>
-        <li><a href="/blog.html">Blog</a></li>
+        <li><a href="/blog.html" aria-current="page">Blog</a></li>
         <li><a href="/contribute.html">Contribute</a></li>
       </ul>
     </nav>
@@ -36,7 +35,7 @@
   <div class="container">
     <article>
 
-      <p class="small"><a href="/resources.html">Resources</a> &rsaquo; Numeric formats in the Altera FPGA AI Suite IP</p>
+      <p class="small"><a href="/blog.html">Blog</a> &rsaquo; Numeric formats in the Altera FPGA AI Suite IP</p>
 
       <h1>Numeric formats in the Altera FPGA AI Suite IP</h1>
       <p class="lead">The FPGA AI Suite is Altera&rsquo;s artificial intelligence (AI) inference block for its field-programmable gate array (FPGA) families. It is configured through an architecture file whose global parameters size the processing element (PE) array &mdash; <code>k_vector</code> (KVEC) PEs, each computing a <code>c_vector</code> (CVEC)-wide dot product, across <code>num_lanes</code> lanes &mdash; the on-chip feature cache, and the graph limits. One parameter, <code>arch_precision</code>, sets the number format for every multiply in the array and dominates both area and accuracy. This page reads section 2.5.2.1 of the reference manual: the four formats at the bit level, what blocking does to real numbers, where the intellectual property (IP) block uses fp32 and fp16 instead, what each format costs in digital signal processing (DSP) blocks, and the remaining global parameters.</p>
